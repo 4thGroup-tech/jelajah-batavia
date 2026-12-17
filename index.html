@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jelajah Batavia</title>
+<meta name="description" content="Prototipe virtual field trip IPS untuk SMP: siswa menjelajahi empat lokasi Kota Tua Jakarta dalam tampilan 360 derajat yang bisa diputar. Siswa mengklik titik info, menjawab tantangan untuk membuka lokasi berikutnya, dan bertanya kepada pemandu AI. Mirip tur museum virtual berbentuk permainan eksplorasi dengan paspor cap.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1d21);--ink:light-dark(#10282d,#e8f1f0);--mute:light-dark(#4d6468,#9db3b5);--teal:#0e4a55;--deep:light-dark(#0e4a55,#0a3840);--sun:#e9a23b;--card:light-dark(#f1f6f5,#12292e);--line:light-dark(#d5e2e0,#24434a);--ok:#2f8f5b;--bad:#c2473a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--sun);color:#2a1a00}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff;padding:14px 20px}
+header .in{max-width:1320px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(26px,4vw,40px)}
+header p{margin:0;color:#cfe5e4;font-size:15px}
+</style>
+<header><div class="in">
+  <h1>Jelajah Batavia</h1>
+  <p>Virtual field trip IPS · Kota Tua Jakarta masa kolonial · SMP</p>
+</div></header>
+
+<style>
+main{max-width:1320px;margin:auto;padding:16px;display:grid;gap:16px}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+#stage{position:relative;height:min(64vh,620px);min-height:360px;border-radius:16px;overflow:hidden;background:#87b6c4;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#hs{position:absolute;inset:0;pointer-events:none}
+.hs{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 6px;border-radius:99px;background:rgba(10,40,46,.82);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;backdrop-filter:blur(4px)}
+.hs i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:#fff;color:var(--teal);box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 2s infinite}
+.hs.q i{background:var(--sun);color:#2a1a00}
+.hs.done{opacity:.7}.hs.done i{animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.hud{position:absolute;left:12px;top:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.place{background:rgba(255,255,255,.92);color:#10282d;border-radius:12px;padding:8px 14px}
+.place b{display:block;font-family:Fraunces,serif;font-size:20px;line-height:1.1}
+.place span{font-size:13px;color:#4d6468}
+.zoom{display:flex;flex-direction:column;gap:6px}
+.zoom button{background:rgba(255,255,255,.92);color:#10282d;width:44px;padding:0;font-size:22px;font-weight:700}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(10,40,46,.8);color:#fff;font-size:13px;padding:6px 12px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.note{font-size:13px;color:var(--mute);margin:6px 2px 0}
+#info{margin-top:14px;background:var(--card);border-radius:16px;padding:18px 20px;border:1px solid var(--line)}
+#info h3{font-size:24px;margin:8px 0 6px}
+#info p{margin:0;max-width:68ch}
+</style>
+<main>
+<section>
+  <div id="stage" tabindex="0" aria-label="Tampilan 360 derajat. Seret atau gunakan tombol panah untuk melihat sekeliling.">
+    <div id="hs"></div>
+    <div class="hud">
+      <div class="place"><b id="pname">Pelabuhan Sunda Kelapa</b><span id="pstep">Lokasi 1 dari 4</span></div>
+      <div class="zoom"><button id="zin" aria-label="Perbesar">+</button><button id="zout" aria-label="Perkecil">−</button></div>
+    </div>
+    <div class="hint" id="hint">Seret untuk melihat sekeliling · klik titik putih untuk info</div>
+  </div>
+  <p class="note" id="pnote">Gambar 360° di lokasi ini masih ilustrasi sementara.</p>
+  <div id="info" aria-live="polite">
+    <span class="tag">Mulai di sini</span>
+    <h3>Selamat datang, penjelajah!</h3>
+    <p>Kamu sedang berdiri di Batavia, kota pusat kekuasaan VOC. Putar pandanganmu, klik titik putih untuk membaca info, lalu klik titik kuning untuk menjawab tantangan. Jawaban benar akan membuka lokasi berikutnya. Kalau bingung, tanya Bang Jaka, pemandu AI yang menemanimu di setiap lokasi.</p>
+  </div>
+</section>
+
+<style>
+aside{display:grid;gap:16px;align-content:start}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.box h2{font-size:22px;margin-bottom:10px}
+#route{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#route button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px 12px}
+#route button[disabled]{opacity:.5;cursor:not-allowed}
+#route button.cur{border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun)}
+.stamp{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px dashed var(--mute);color:var(--mute);font-size:14px}
+.got .stamp{border:2px solid var(--ok);background:var(--ok);color:#fff}
+#route small{display:block;color:var(--mute);font-size:13px}
+.bar{height:10px;border-radius:99px;background:var(--line);margin-top:12px;overflow:hidden}
+.bar div{height:100%;background:var(--sun);width:0;transition:width .4s}
+</style>
+<aside>
+  <div class="box">
+    <h2>Paspor jelajah</h2>
+    <ul id="route"></ul>
+    <div class="bar"><div id="prog"></div></div>
+    <button id="reset" style="margin-top:10px;background:none;color:var(--mute);padding:0;min-height:36px;font-size:13px;text-decoration:underline">Ulangi dari awal</button>
+  </div>
+
+<style>
+.guide{display:flex;flex-direction:column;max-height:560px}
+.who{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.ava{flex:none;width:48px;height:48px;border-radius:50%;background:var(--teal);display:grid;place-items:center}
+.who h2{margin:0}
+.who p{margin:0;font-size:13px;color:var(--mute)}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:140px;padding:4px 0}
+.m{padding:10px 12px;border-radius:12px;max-width:92%;font-size:15px;white-space:pre-wrap}
+.m.b{background:var(--bg);border:1px solid var(--line);align-self:flex-start}
+.m.u{background:var(--teal);color:#fff;align-self:flex-end}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#chips button{min-height:36px;padding:0 12px;font-size:13px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:99px}
+#ask{display:flex;gap:8px}
+#ask input{flex:1;font:inherit;font-size:16px;padding:0 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#ask button{background:var(--teal);color:#fff;font-weight:700}
+.fine{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+  <div class="box guide">
+    <div class="who">
+      <div class="ava"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><ellipse cx="17" cy="11" rx="15" ry="5" fill="#e9a23b"/><rect x="10" y="4" width="14" height="8" rx="3" fill="#e9a23b"/><circle cx="17" cy="18" r="7" fill="#f3d2b3"/><path d="M6 34c1-8 6-10 11-10s10 2 11 10z" fill="#fff"/></svg></div>
+      <div><h2>Bang Jaka</h2><p>Pemandu AI · tanya apa saja soal lokasi ini</p></div>
+    </div>
+    <div id="log" aria-live="polite"></div>
+    <div id="chips"></div>
+    <form id="ask"><input id="q" placeholder="Tulis pertanyaanmu…" autocomplete="off" aria-label="Pertanyaan untuk Bang Jaka"><button>Tanya</button></form>
+    <p class="fine">Bang Jaka adalah tokoh rekaan bertenaga AI. Jawabannya bisa keliru, jadi cek kembali ke guru atau buku.</p>
+  </div>
+</aside>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,20,24,.66);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}
+.dlg{background:var(--bg);color:var(--ink);border-radius:18px;max-width:560px;width:100%;padding:22px;max-height:92vh;overflow:auto}
+.dlg h3{font-size:26px;margin:8px 0 12px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px 14px}
+.opts button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+#fb{margin:12px 0 0;min-height:1.5em}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.act button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.act .go{background:var(--teal);color:#fff;border-color:var(--teal);font-weight:700}
+#refl{width:100%;min-height:96px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.stamps{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.stamps span{padding:6px 12px;border-radius:99px;background:var(--ok);color:#fff;font-size:13px;font-weight:700}
+</style>
+<div class="ov" id="qov" role="dialog" aria-modal="true" aria-labelledby="qt">
+  <div class="dlg">
+    <span class="tag" id="qtag">Tantangan</span>
+    <h3 id="qt"></h3>
+    <div class="opts" id="opts"></div>
+    <p id="fb" aria-live="polite"></p>
+    <div class="act"><button id="qclose">Tutup</button><button class="go" id="qnext" hidden>Lanjut ke lokasi berikutnya</button></div>
+  </div>
+</div>
+<div class="ov" id="fov" role="dialog" aria-modal="true" aria-labelledby="ft">
+  <div class="dlg">
+    <span class="tag">Paspor lengkap</span>
+    <h3 id="ft">Selamat, kamu sudah menjelajahi Batavia!</h3>
+    <div class="stamps" id="fst"></div>
+    <p id="fsum"></p>
+    <p><b>Refleksi:</b> Menurutmu, apa dampak kekuasaan VOC di Batavia bagi kehidupan penduduk setempat, dari sisi ekonomi atau lingkungan?</p>
+    <textarea id="refl" placeholder="Tulis pendapatmu dalam 2–4 kalimat…"></textarea>
+    <p id="rfb" class="m b" hidden></p>
+    <div class="act"><button id="fclose">Tutup</button><button class="go" id="rsend">Minta tanggapan Bang Jaka</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ---------- data ---------- */
+const S=[
+ {id:'kelapa',name:'Pelabuhan Sunda Kelapa',view:0,
+  facts:'Pelabuhan tua di muara Sungai Ciliwung, Teluk Jakarta; ramai sejak masa Kerajaan Sunda; pedagang Nusantara, Tiongkok, Arab, India; Portugis membuat perjanjian dengan Kerajaan Sunda tahun 1522; 22 Juni 1527 Fatahillah merebutnya dan menamainya Jayakarta (diperingati sebagai hari jadi Jakarta); kini kapal pinisi Bugis-Makassar masih bersandar di sini.',
+  hs:[
+   {y:0,p:-8,t:'Pelabuhan tua',d:'Geografi',h:'Gerbang dagang di muara Ciliwung',x:'Sunda Kelapa terletak di muara Sungai Ciliwung, di tepi Teluk Jakarta. Letaknya terlindung dan mudah dicapai kapal, sehingga sejak masa Kerajaan Sunda pelabuhan ini ramai didatangi pedagang dari Nusantara, Tiongkok, Arab, dan India. Lokasi yang strategis inilah yang kemudian diperebutkan banyak pihak.'},
+   {y:28,p:12,t:'Kapal pinisi',d:'Sosial',h:'Kapal layar yang masih bekerja',x:'Kapal kayu bertiang dua ini adalah pinisi, kapal layar tradisional dari Sulawesi Selatan. Sampai sekarang pinisi masih bersandar di Sunda Kelapa untuk mengangkut barang antarpulau, seperti kayu dan bahan bangunan. Ini bukti bahwa pelabuhan tua ini belum berhenti bekerja.'},
+   {y:-72,p:4,t:'Perebutan pelabuhan',d:'Sejarah',h:'Dari Portugis ke Fatahillah',x:'Tahun 1522 Portugis membuat perjanjian dengan Kerajaan Sunda untuk membangun benteng di sini. Namun sebelum benteng itu berdiri, pasukan Demak dan Cirebon yang dipimpin Fatahillah datang dan merebut pelabuhan ini pada tahun 1527.'}],
+  q:{y:150,p:6,t:'Tahun 1527, Fatahillah merebut Sunda Kelapa lalu mengganti namanya menjadi…',o:['Batavia','Jayakarta','Banten','Weltevreden'],a:1,
+     e:'Benar! Namanya menjadi Jayakarta, yang berarti "kemenangan yang sempurna". Tanggal 22 Juni 1527 kini diperingati sebagai hari jadi Kota Jakarta.',
+     w:'Belum tepat. Petunjuk: nama baru ini menjadi asal-usul nama "Jakarta".'}},
+ {id:'bahari',name:'Gudang Rempah VOC',view:0,
+  facts:'Deretan gudang VOC di dekat Sunda Kelapa dibangun bertahap sejak pertengahan abad ke-17 untuk menyimpan rempah (pala, cengkih, lada), kopi, teh, kain; kini Museum Bahari. Menara Syahbandar (abad ke-19) untuk mengawasi kapal dan memungut bea. VOC berdiri 1602, kongsi dagang Belanda dengan hak istimewa (oktroi): monopoli dagang, mencetak uang, membentuk tentara, membuat perjanjian. Pelayaran Hongi di Maluku untuk menjaga monopoli.',
+  hs:[
+   {y:0,p:10,t:'Gudang rempah',d:'Ekonomi',h:'Lumbung kekayaan VOC',x:'Bangunan panjang beratap curam ini adalah gudang milik VOC, dibangun bertahap sejak pertengahan abad ke-17. Di dalamnya disimpan pala, cengkih, lada, kopi, teh, dan kain sebelum dikapalkan ke Eropa, tempat harganya berlipat-lipat. Kini gedung ini menjadi Museum Bahari.'},
+   {y:-110,p:22,t:'Menara Syahbandar',d:'Ekonomi',h:'Pos pengawas dan pemungut bea',x:'Dari menara ini petugas syahbandar mengawasi kapal yang keluar-masuk pelabuhan. Setiap barang dagangan dicatat dan dikenai bea (pajak barang). Bea pelabuhan adalah salah satu sumber pemasukan penguasa kolonial.'},
+   {y:128,p:12,t:'Siapa VOC?',d:'Sejarah',h:'Kongsi dagang dengan kekuasaan negara',x:'VOC adalah kongsi dagang Belanda yang berdiri tahun 1602. Pemerintah Belanda memberinya hak istimewa yang disebut oktroi: boleh memonopoli perdagangan, mencetak uang, membentuk tentara, dan membuat perjanjian dengan raja-raja setempat. Sebuah perusahaan dagang yang bertindak seperti negara.'}],
+  q:{y:42,p:-10,t:'VOC menjalankan monopoli rempah. Apa artinya?',o:['Hanya VOC yang boleh membeli dan menjual rempah','Petani bebas menjual rempah ke pedagang mana saja','Harga rempah ditentukan lewat lelang terbuka','VOC selalu membeli rempah dengan harga tertinggi'],a:0,
+     e:'Tepat! Dengan monopoli, petani hanya boleh menjual kepada VOC dengan harga yang ditentukan VOC. Di Maluku, VOC bahkan menggelar Pelayaran Hongi untuk menghukum yang melanggar.',
+     w:'Belum tepat. Petunjuk: kata "mono" berarti satu. Siapa satu-satunya pembeli?'}},
+ {id:'stadhuis',name:'Taman Fatahillah',view:0,
+  facts:'Stadhuis (Balai Kota Batavia) selesai sekitar 1710: pusat pemerintahan, pengadilan, dan penjara bawah tanah; kini Museum Sejarah Jakarta. 30 Mei 1619 Jan Pieterszoon Coen menaklukkan Jayakarta dan membangun Batavia, nama dari suku Batavieren nenek moyang orang Belanda. Meriam Si Jagur adalah meriam buatan Portugis yang dibawa Belanda dari Malaka.',
+  hs:[
+   {y:0,p:16,t:'Stadhuis',d:'Sejarah',h:'Balai Kota Batavia',x:'Gedung putih bermenara ini adalah Stadhuis, balai kota Batavia yang selesai dibangun sekitar tahun 1710. Di sinilah pemerintahan kota dijalankan, pengadilan digelar, dan tahanan dikurung di penjara bawah tanahnya yang sempit. Kini gedung ini menjadi Museum Sejarah Jakarta.'},
+   {y:62,p:-6,t:'Meriam Si Jagur',d:'Sejarah',h:'Rampasan perang yang berpindah tangan',x:'Meriam ini buatan Portugis dan dibawa Belanda ke Batavia setelah mereka merebut Malaka. Riwayatnya menunjukkan bagaimana bangsa-bangsa Eropa saling berebut kota pelabuhan di Asia Tenggara.'},
+   {y:-92,p:10,t:'Asal nama Batavia',d:'Sosial',h:'Kota baru di atas reruntuhan',x:'Setelah menaklukkan Jayakarta, VOC membangun kota baru bernama Batavia, diambil dari nama suku Batavieren, nenek moyang orang Belanda. Penduduknya dibagi-bagi menurut asal-usul dan tinggal di kampung yang terpisah, misalnya Kampung Melayu, Kampung Bali, dan Pecinan.'}],
+  q:{y:165,p:6,t:'Siapa yang menaklukkan Jayakarta pada tahun 1619 lalu membangun Batavia?',o:['Herman Willem Daendels','Jan Pieterszoon Coen','Cornelis de Houtman','Thomas Stamford Raffles'],a:1,
+     e:'Benar! Jan Pieterszoon Coen, Gubernur Jenderal VOC, merebut Jayakarta pada 30 Mei 1619 dan mendirikan Batavia sebagai pusat kekuasaan VOC di Asia.',
+     w:'Belum tepat. Petunjuk: ia Gubernur Jenderal VOC, bukan pejabat pemerintah Belanda atau Inggris di abad ke-19.'}},
+ {id:'kalibesar',name:'Kali Besar & Jembatan Kota Intan',view:0,
+  facts:'Batavia dibangun meniru kota Belanda dengan kanal untuk transportasi barang dan pertahanan. Jembatan Kota Intan adalah jembatan angkat (bisa dinaikkan agar perahu lewat), salah satu jembatan tertua di Jakarta. Di iklim tropis kanal yang dangkal mudah mengendapkan lumpur, airnya menggenang, berbau, dan jadi sarang nyamuk; wabah malaria abad ke-18 membuat Batavia dijuluki kuburan orang Eropa; awal abad ke-19 Daendels memindahkan pusat pemerintahan ke Weltevreden (selatan).',
+  hs:[
+   {y:-14,p:-16,t:'Kanal Kali Besar',d:'Geografi',h:'Kota kanal ala Belanda',x:'Batavia dirancang meniru kota-kota di Belanda, lengkap dengan kanal-kanal lurus. Kanal dipakai untuk mengangkut barang dengan perahu sampai ke depan gudang, dan juga sebagai bagian dari sistem pertahanan kota.'},
+   {y:0,p:9,t:'Jembatan Kota Intan',d:'Sejarah',h:'Jembatan yang bisa diangkat',x:'Jembatan kayu ini adalah jembatan angkat: bagian tengahnya bisa dinaikkan supaya perahu bertiang tinggi dapat lewat. Ia termasuk jembatan tertua di Jakarta dan menjadi saksi sibuknya lalu lintas barang di kanal Batavia.'},
+   {y:98,p:12,t:'Ratu dari Timur?',d:'Geografi',h:'Ketika desain kota melawan alam',x:'Kanal yang cocok untuk Belanda ternyata bermasalah di iklim tropis. Kanal yang dangkal mudah mengendapkan lumpur, airnya menggenang dan berbau, lalu menjadi sarang nyamuk. Wabah malaria di abad ke-18 membuat Batavia yang dijuluki "Ratu dari Timur" berubah menjadi kota yang ditakuti. Awal abad ke-19, Daendels memindahkan pusat pemerintahan ke daerah Weltevreden yang lebih tinggi di selatan.'}],
+  q:{y:-100,p:6,t:'Mengapa kota kanal ala Belanda justru bermasalah di Batavia?',o:['Udara Batavia terlalu dingin untuk kanal','Kanal dangkal di iklim tropis mudah mengendap dan menjadi sarang nyamuk','Penduduk Batavia tidak memakai perahu','Kanal terlalu lebar sehingga kapal tidak bisa lewat'],a:1,
+     e:'Tepat! Ini contoh hubungan manusia dan lingkungan: desain yang cocok di satu tempat belum tentu cocok di tempat lain dengan iklim dan kondisi alam yang berbeda.',
+     w:'Belum tepat. Petunjuk: pikirkan iklim tropis yang panas dan lembap. Apa yang terjadi pada air yang menggenang?'}}
+];
+const chips={
+ kelapa:['Kenapa pelabuhan ini rebutan?','Pinisi itu dari mana?','Apa itu Teluk Jakarta?'],
+ bahari:['Kenapa rempah mahal di Eropa?','Apa itu oktroi?','Apa itu Pelayaran Hongi?'],
+ stadhuis:['Apa fungsi Stadhuis dulu?','Kenapa penduduk dipisah per kampung?','Siapa J.P. Coen?'],
+ kalibesar:['Kenapa Batavia kena malaria?','Bagaimana jembatan angkat bekerja?','Ke mana pusat kota pindah?']
+};
+const offline='Bang Jaka belum bisa menjawab di tampilan ini. Coba baca titik info di lokasi ini, atau tanyakan ke gurumu.';
+
+/* ---------- state ---------- */
+let st={cur:0,solved:[],tries:{},seen:{}},lastAt=null;
+const KEY='jelajah-batavia-v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- panorama painting ---------- */
+const W=2048,HT=1024,HZ=512,X=y=>(y/360+.5)*W,P=d=>d*HT/180;
+function cv(){const c=document.createElement('canvas');c.width=W;c.height=HT;return [c,c.getContext('2d')]}
+function wrap(f){f(0);f(-W);f(W)}
+function sky(g,a,b){const k=g.createLinearGradient(0,0,0,HZ);k.addColorStop(0,a);k.addColorStop(1,b);g.fillStyle=k;g.fillRect(0,0,W,HZ+2);
+ g.fillStyle='rgba(255,255,255,.75)';[[200,300,90],[700,250,120],[1250,320,80],[1700,270,110]].forEach(([x,y,r])=>{for(let i=0;i<4;i++){g.beginPath();g.ellipse(x+i*r*.55,y+(i%2)*8,r*.5,r*.22,0,0,7);g.fill()}})}
+function ground(g,a,b){const k=g.createLinearGradient(0,HZ,0,HT);k.addColorStop(0,a);k.addColorStop(1,b);g.fillStyle=k;g.fillRect(0,HZ,W,HT-HZ)}
+function cobbles(g,col){g.strokeStyle=col;g.lineWidth=1;for(let y=HZ+6;y<HT;y+=(y-HZ)*.09+5){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}}
+function house(g,x,w,h,wall,roof,rows,win){g.fillStyle=wall;g.fillRect(x,HZ-h,w,h);
+ g.fillStyle=roof;g.beginPath();g.moveTo(x-5,HZ-h);g.lineTo(x+w*.12,HZ-h-h*.42);g.lineTo(x+w*.88,HZ-h-h*.42);g.lineTo(x+w+5,HZ-h);g.fill();
+ const cols=Math.max(1,Math.floor(w/26));g.fillStyle=win||'#1f4b52';
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const wx=x+(c+.5)*w/cols-5,wy=HZ-h+12+r*(h-20)/rows;g.fillRect(wx,wy,10,Math.min(18,(h-20)/rows-8))}}
+function ship(g,x,s,y0){y0=y0||HZ+14;g.strokeStyle='#3b2616';g.lineWidth=3*s;
+ [x+30*s,x+90*s].forEach((m,i)=>{g.beginPath();g.moveTo(m,y0);g.lineTo(m,y0-(150-i*20)*s);g.stroke();
+  g.fillStyle='#f4efe2';g.beginPath();g.moveTo(m+3*s,y0-(140-i*20)*s);g.lineTo(m+45*s,y0-28*s);g.lineTo(m+3*s,y0-28*s);g.fill()});
+ g.fillStyle='#6b3f22';g.beginPath();g.moveTo(x-20*s,y0-30*s);g.lineTo(x+150*s,y0-30*s);g.lineTo(x+128*s,y0);g.lineTo(x,y0);g.fill();
+ g.fillStyle='#e9a23b';g.fillRect(x-8*s,y0-24*s,148*s,4*s)}
+function tree(g,x,h){g.fillStyle='#5a3d2b';g.fillRect(x-3,HZ-h,6,h);g.fillStyle='#2f6b45';g.beginPath();g.arc(x,HZ-h,h*.35,0,7);g.fill()}
+function water(g,x0,x1,top){g.fillStyle=top||'#2f7389';g.fillRect(x0,HZ,x1-x0,HT-HZ);g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=2;
+ for(let y=HZ+8;y<HT;y+=(y-HZ)*.12+6){g.beginPath();for(let x=x0;x<x1;x+=60){g.moveTo(x+(y%40),y);g.lineTo(x+(y%40)+26,y)}g.stroke()}}
+
+function paint(id){const [c,g]=cv();
+ if(id==='kelapa'){sky(g,'#6fb3d6','#d9eef5');ground(g,'#8a6a4b','#5b4430');water(g,X(-115),X(115));
+  wrap(o=>{ship(g,X(-48)+o,1.15);ship(g,X(18)+o,1.4,HZ+26);ship(g,X(62)+o,.9);ship(g,X(-95)+o,.7);
+   [[125,90,70,'#f0e6d2','#8b3a2a'],[148,120,85,'#e7dcc6','#7a2f22'],[172,110,60,'#efe9dc','#8b3a2a'],[-160,140,80,'#e7dcc6','#7a2f22'],[-134,70,58,'#f0e6d2','#8b3a2a']].forEach(([y,w,h,a,b])=>house(g,X(y)-w/2+o,w,h,a,b,2));
+   tree(g,X(-120)+o,70);tree(g,X(118)+o,60)});
+  g.fillStyle='#7a5a3c';g.fillRect(0,HT-150,W,150);g.strokeStyle='#5e4430';for(let x=0;x<W;x+=40){g.beginPath();g.moveTo(x,HT-150);g.lineTo(x,HT);g.stroke()}}
+ if(id==='bahari'){sky(g,'#7bb8d4','#e3f1f4');ground(g,'#a58d70','#6f5c48');cobbles(g,'rgba(60,40,20,.25)');
+  wrap(o=>{const wh=(x0,w)=>{house(g,x0+o,w,120,'#f3efe6','#7a2f22',0);g.fillStyle='#2f5a3c';for(let i=0;i<w/48;i++){g.fillRect(x0+o+14+i*48,HZ-62,22,62)}g.fillStyle='#1f4b52';for(let i=0;i<w/48;i++)g.fillRect(x0+o+18+i*48,HZ-108,14,18)};
+   wh(X(-62),X(62)-X(-62));wh(X(95),X(170)-X(95));
+   const tx=X(-110)+o;g.fillStyle='#f4f1ea';g.fillRect(tx-24,HZ-240,48,240);g.fillStyle='#7a2f22';g.beginPath();g.moveTo(tx-30,HZ-240);g.lineTo(tx,HZ-285);g.lineTo(tx+30,HZ-240);g.fill();
+   g.fillStyle='#1f4b52';for(let r=0;r<5;r++)g.fillRect(tx-6,HZ-225+r*44,12,20);
+   for(let i=0;i<7;i++){g.fillStyle=i%2?'#c9a46a':'#b48a52';g.fillRect(X(30)+o+i*26,HZ+40-(i%3)*10,24,30+(i%3)*10)}
+   g.fillStyle='#8a6a3a';for(let i=0;i<5;i++){g.beginPath();g.ellipse(X(50)+o+i*30,HZ+78,15,20,0,0,7);g.fill()}
+   tree(g,X(-150)+o,80);tree(g,X(-85)+o,60);tree(g,X(180)+o,70)})}
+ if(id==='stadhuis'){sky(g,'#78b2d6','#e6f2f6');ground(g,'#b8aa94','#7c705f');cobbles(g,'rgba(50,40,30,.22)');
+  wrap(o=>{const x=X(0)-190+o;house(g,x,380,115,'#f7f4ec','#8b3a2a',2,'#2f5a62');
+   g.fillStyle='#f7f4ec';g.fillRect(x+168,HZ-205,44,90);g.fillStyle='#2f5a62';g.fillRect(x+183,HZ-190,14,20);
+   g.fillStyle='#c87a3a';g.beginPath();g.arc(x+190,HZ-205,26,Math.PI,0);g.fill();g.fillRect(x+188,HZ-246,4,16);
+   g.fillStyle='#e9a23b';g.beginPath();g.arc(x+190,HZ-247,4,0,7);g.fill();
+   g.fillStyle='#3a2a1a';g.fillRect(x+176,HZ-34,28,34);
+   [[-95,150,95,'#e8d9b0','#6b2c22'],[-150,120,80,'#d8e4e2','#7a2f22'],[90,160,100,'#f1e7cf','#7a2f22'],[140,110,85,'#d9c7a7','#5e2a22'],[178,90,90,'#f3efe6','#8b3a2a']].forEach(([y,w,h,a,b])=>house(g,X(y)-w/2+o,w,h,a,b,2));
+   const cx=X(62)+o;g.fillStyle='#2b2b2b';g.fillRect(cx-60,HZ+28,120,16);g.beginPath();g.arc(cx-60,HZ+36,9,0,7);g.fill();g.fillStyle='#4a3a2a';g.beginPath();g.arc(cx-20,HZ+46,12,0,7);g.arc(cx+30,HZ+46,12,0,7);g.fill();
+   const fx=X(-40)+o;g.fillStyle='#d9d2c4';g.fillRect(fx-40,HZ+10,80,14);g.fillRect(fx-8,HZ-30,16,40);g.beginPath();g.arc(fx,HZ-34,14,Math.PI,0);g.fill();
+   tree(g,X(-120)+o,90);tree(g,X(120)+o,80);tree(g,X(60)+o,70)})}
+ if(id==='kalibesar'){sky(g,'#86b9d1','#eaf3f5');ground(g,'#9e8a70','#6a5a48');
+  g.fillStyle='#3d7686';g.beginPath();g.moveTo(X(-6),HZ);g.lineTo(X(6),HZ);g.lineTo(X(40),HT);g.lineTo(X(-40),HT);g.fill();
+  g.beginPath();g.moveTo(X(174),HZ);g.lineTo(X(180),HZ);g.lineTo(X(180),HT);g.lineTo(X(140),HT);g.fill();g.beginPath();g.moveTo(X(-180),HZ);g.lineTo(X(-174),HZ);g.lineTo(X(-140),HT);g.lineTo(X(-180),HT);g.fill();
+  g.strokeStyle='rgba(255,255,255,.25)';for(let y=HZ+10;y<HT;y+=(y-HZ)*.12+6){const s=(y-HZ)/(HT-HZ);g.beginPath();g.moveTo(X(-5-30*s),y);g.lineTo(X(-1-10*s),y);g.stroke()}
+  wrap(o=>{for(let y=12;y<170;y+=16){const w=X(y+14)-X(y)-6,h=70+((y*7)%40);house(g,X(y)+o,w,h,['#f1e7cf','#e4d2b0','#f5f1e8','#d9c3a0','#e9dcc5'][(y/16|0)%5],'#7a2f22',2);house(g,X(-y-14)+o,w,h,['#e9dcc5','#f5f1e8','#d9c3a0','#f1e7cf','#e4d2b0'][(y/16|0)%5],'#8b3a2a',2)}
+   const b0=X(-10)+o,b1=X(10)+o;g.fillStyle='#8a3b24';g.fillRect(b0,HZ-14,b1-b0,12);
+   [[b0+10,0],[b1-22,0]].forEach(([x])=>{g.fillRect(x,HZ-70,12,58)});g.fillRect(b0+10,HZ-76,b1-b0-20,10);
+   g.strokeStyle='#5e2a18';g.lineWidth=3;g.beginPath();g.moveTo(b0+16,HZ-66);g.lineTo((b0+b1)/2,HZ-14);g.lineTo(b1-16,HZ-66);g.stroke();
+   g.fillStyle='#5e2a18';for(let x=b0;x<b1;x+=14)g.fillRect(x,HZ-2,4,22)})}
+ return c}
+
+/* ---------- 360 viewer ---------- */
+const stage=$('stage'),hsl=$('hs');
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));stage.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,1,1100);
+const geo=new THREE.SphereGeometry(500,60,40);geo.scale(-1,1,1);
+const mat=new THREE.MeshBasicMaterial();scene.add(new THREE.Mesh(geo,mat));
+const tex={};let yaw=0,pit=0,fov=75,drag=null,idle=0,pins=[];
+const rad=THREE.MathUtils.degToRad;
+const dir=(y,p)=>new THREE.Vector3(-Math.cos(rad(p))*Math.cos(rad(y)),Math.sin(rad(p)),-Math.cos(rad(p))*Math.sin(rad(y)));
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(t){requestAnimationFrame(frame);
+ if(!drag&&!reduce&&performance.now()-idle>4000)yaw+=.03;
+ pit=Math.max(-80,Math.min(80,pit));cam.fov=fov;cam.updateProjectionMatrix();
+ const d=dir(yaw,pit);cam.lookAt(d);R.render(scene,cam);
+ const w=stage.clientWidth,h=stage.clientHeight;
+ pins.forEach(([el,v])=>{if(v.dot(d)<.15){el.style.display='none';return}const p=v.clone().multiplyScalar(400).project(cam);el.style.display='';el.style.left=((p.x+1)/2*w)+'px';el.style.top=((1-p.y)/2*h)+'px'})}
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('.hs,.zoom'))return;drag={x:e.clientX,y:e.clientY,yaw,pit};stage.setPointerCapture(e.pointerId);idle=performance.now();$('hint').hidden=true});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const k=fov/stage.clientHeight;yaw=drag.yaw-(e.clientX-drag.x)*k;pit=drag.pit+(e.clientY-drag.y)*k;idle=performance.now()});
+const up=()=>{drag=null;idle=performance.now()};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();fov=Math.max(35,Math.min(95,fov+e.deltaY*.04));idle=performance.now()},{passive:false});
+$('zin').onclick=()=>{fov=Math.max(35,fov-10);idle=performance.now()};$('zout').onclick=()=>{fov=Math.min(95,fov+10);idle=performance.now()};
+stage.addEventListener('keydown',e=>{const m={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(m){e.preventDefault();yaw+=m[0];pit+=m[1];idle=performance.now()}});
+
+/* ---------- scenes & hotspots ---------- */
+function setTex(id){const use=()=>{mat.map=tex[id].t;mat.needsUpdate=true;$('pnote').hidden=tex[id].photo};
+ if(tex[id]){use();return}
+ tex[id]={t:new THREE.CanvasTexture(paint(id)),photo:false};use();
+ const img=new Image();img.onload=()=>{const t=new THREE.Texture(img);t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;tex[id]={t,photo:true};if(S[st.cur].id===id)use()};img.src='img/'+id+'.jpg'}
+function load(i){st.cur=i;const s=S[i];
+ setTex(s.id);yaw=s.view;pit=0;fov=75;idle=performance.now();
+ $('pname').textContent=s.name;$('pstep').textContent='Lokasi '+(i+1)+' dari 4';
+ hsl.innerHTML='';pins=[];
+ s.hs.forEach((h,k)=>{const el=document.createElement('button');el.className='hs'+(st.seen[s.id+k]?' done':'');el.innerHTML='<i>i</i>'+esc(h.t);el.onclick=()=>showInfo(s,h,k,el);hsl.append(el);pins.push([el,dir(h.y,h.p)])});
+ const q=document.createElement('button');q.className='hs q'+(st.solved.includes(i)?' done':'');q.innerHTML='<i>?</i>'+(st.solved.includes(i)?'Tantangan selesai':'Tantangan');q.onclick=()=>openQ(i);hsl.append(q);pins.push([q,dir(s.q.y,s.q.p)]);
+ renderRoute();renderChips();save();
+ if(lastAt!==s.id){lastAt=s.id;say('b','Kita sudah sampai di '+s.name+'. Klik titik-titik di sekitarmu, atau tanya aku apa saja tentang tempat ini.')}}
+function showInfo(s,h,k,el){st.seen[s.id+k]=1;el.classList.add('done');
+ $('info').innerHTML='<span class="tag">'+esc(h.d)+'</span><h3>'+esc(h.h)+'</h3><p>'+esc(h.x)+'</p>';save();
+ if(innerWidth<960)$('info').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})}
+
+/* ---------- route ---------- */
+function renderRoute(){$('route').innerHTML=S.map((s,i)=>{const open=i===0||st.solved.includes(i-1),got=st.solved.includes(i);
+ return '<li class="'+(got?'got':'')+'"><button data-i="'+i+'"'+(open?'':' disabled')+' class="'+(i===st.cur?'cur':'')+'"><span class="stamp">'+(got?'✓':i+1)+'</span><span>'+esc(s.name)+'<small>'+(got?'Cap didapat':open?'Terbuka':'Terkunci: selesaikan tantangan sebelumnya')+'</small></span></button></li>'}).join('');
+ $('prog').style.width=(st.solved.length/4*100)+'%'}
+$('route').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)load(+b.dataset.i)};
+
+/* ---------- challenge ---------- */
+let qi=0;
+function openQ(i){qi=i;const q=S[i].q,done=st.solved.includes(i);$('qt').textContent=q.t;$('qtag').textContent='Tantangan lokasi '+(i+1);$('fb').textContent='';$('qnext').hidden=true;
+ $('opts').innerHTML=q.o.map((o,k)=>'<button data-k="'+k+'">'+esc(o)+'</button>').join('');
+ if(done){$('opts').children[q.a].classList.add('right');$('fb').textContent=q.e;showNext(i)}
+ $('qov').classList.add('on');$('opts').querySelector('button').focus()}
+function showNext(i){const b=$('qnext');if(i<3){b.hidden=false;b.textContent='Lanjut ke '+S[i+1].name}else if(st.solved.length===4){b.hidden=false;b.textContent='Lihat paspor lengkap'}}
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=S[qi].q,k=+b.dataset.k;
+ if(st.solved.includes(qi))return;
+ st.tries[qi]=(st.tries[qi]||0)+1;
+ if(k===q.a){b.classList.add('right');$('fb').textContent=q.e;st.solved.push(qi);renderRoute();load(qi);$('qov').classList.add('on');showNext(qi)}
+ else{b.classList.add('wrong');b.disabled=true;$('fb').textContent=q.w}save()};
+$('qclose').onclick=()=>$('qov').classList.remove('on');
+$('qnext').onclick=()=>{$('qov').classList.remove('on');if(qi<3)load(qi+1);else finish()};
+function finish(){const t=Object.values(st.tries).reduce((a,b)=>a+b,0);
+ $('fst').innerHTML=S.map(s=>'<span>'+esc(s.name)+'</span>').join('');
+ $('fsum').textContent='Kamu menyelesaikan 4 tantangan dengan '+t+' kali percobaan'+(t===4?', semuanya benar di percobaan pertama!':'.');
+ $('fov').classList.add('on')}
+$('fclose').onclick=()=>$('fov').classList.remove('on');
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('qov').classList.remove('on');$('fov').classList.remove('on')}});
+
+/* ---------- AI guide ---------- */
+let log=[],busy=false;
+async function ai(prompt){const r=await fetch('/.netlify/functions/tanya',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.text){const e=new Error(d.error||'gagal');e.code=r.status===429?'rate_limited':'error';throw e}return d}
+function say(who,text,at){log.push({who,text,at});const m=document.createElement('div');m.className='m '+who;m.textContent=text;$('log').append(m);$('log').scrollTop=1e6;return m}
+function renderChips(){$('chips').innerHTML=chips[S[st.cur].id].map(c=>'<button type="button">'+esc(c)+'</button>').join('')}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};
+$('ask').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){$('q').value='';ask(v)}};
+function brief(s){return 'Kamu adalah "Bang Jaka", pemandu wisata virtual (tokoh rekaan) di Kota Tua Jakarta untuk siswa SMP dalam pelajaran IPS. Lokasi sekarang: '+s.name+'. Fakta pegangan: '+s.facts+'\nAturan: jawab dalam bahasa Indonesia yang ramah, hangat, dan mudah dipahami anak SMP, maksimal 90 kata, tanpa format markdown. Kaitkan dengan sejarah, ekonomi, geografi, atau kehidupan sosial bila cocok. Jika tidak yakin akan suatu fakta, katakan terus terang dan sarankan bertanya ke guru. Jangan memberikan jawaban langsung untuk soal tantangan; beri petunjuk saja. Tolak dengan sopan pertanyaan di luar pelajaran. Akhiri sesekali dengan satu pertanyaan balik yang memancing siswa berpikir.'}
+async function ask(text){if(busy)return;say('u',text);const s=S[st.cur];
+ busy=true;const m=say('b','Bang Jaka sedang berpikir…');
+ const hist=log.slice(-9,-2).map(x=>(x.who==='u'?'Siswa: ':'Bang Jaka: ')+x.text).join('\n');
+ try{const r=await ai(brief(s)+'\n\nPercakapan sebelumnya:\n'+hist+'\n\nPertanyaan siswa: '+text,);
+  m.textContent=r.text;log[log.length-1].text=r.text;$('log').scrollTop=1e6}
+ catch(err){m.textContent=err&&err.code==='rate_limited'?'Bang Jaka sedang melayani banyak penjelajah. Coba lagi sebentar lagi, ya.':offline}
+ busy=false}
+$('rsend').onclick=async()=>{const v=$('refl').value.trim(),o=$('rfb');if(!v)return;o.hidden=false;
+ o.textContent='Bang Jaka sedang membaca refleksimu…';
+ try{const r=await ai('Kamu "Bang Jaka", pemandu AI untuk siswa SMP pelajaran IPS. Siswa baru menyelesaikan virtual field trip Kota Tua Jakarta (Sunda Kelapa, gudang rempah VOC, Stadhuis, Kali Besar) dan menulis refleksi tentang dampak kekuasaan VOC bagi penduduk Batavia dari sisi ekonomi atau lingkungan. Beri tanggapan maksimal 80 kata, bahasa Indonesia ramah tanpa markdown: sebut satu hal yang sudah bagus, satu hal yang bisa diperdalam, dan satu pertanyaan lanjutan. Jangan memberi nilai angka.\n\nRefleksi siswa: '+v);o.textContent=r.text}
+ catch(e){o.textContent='Tanggapan belum bisa dimuat. Diskusikan jawabanmu dengan guru dan teman sekelas, ya: bandingkan dampaknya bagi petani rempah, pedagang lokal, dan warga kota.'}};
+
+/* ---------- save & boot ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function start(d){if(d&&d.st&&Array.isArray(d.st.solved))st=d.st;renderRoute();load(st.cur||0);requestAnimationFrame(frame)}
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}start({st:saved});
+$('reset').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()};
+
+}
+</script>
+</body>
+</html>
